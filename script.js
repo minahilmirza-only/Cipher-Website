@@ -1,200 +1,390 @@
+(function () {
+  const mod26 = (n) => ((n % 26) + 26) % 26;
 
-const META = {
-  xor: {
-    badge: "Member 1 (Roll #01)",
-    title: "XOR Bitwise Cipher",
-    desc: "Converts each character to its 8-bit code and applies exclusive-OR with the repeating key.",
-    keyLabel: "Secret XOR Key String",
-    keyPlaceholder: "e.g. KEY",
-    sampleKey: "KEY",
-    samplePlain: "HELP",
-    note: "Hex bytes (safe printable form of the raw XOR bytes)",
-    formula: "C = P ⊕ K",
-  },
-  hill: {
-    badge: "Member 2 (Roll #02)",
-    title: "Hill Cipher (2×2)",
-    desc: "Encrypts letter pairs by multiplying them with a 2×2 key matrix, modulo 26.",
-    keyLabel: "2×2 Key Matrix (4 numbers)",
-    keyPlaceholder: "e.g. 3 3 2 5",
-    sampleKey: "3 3 2 5",
-    samplePlain: "HELP",
-    note: "The key matrix must be invertible modulo 26.",
-    formula: "C = K · P  (mod 26)",
-  },
-  columnar: {
-    badge: "Member 3 (Roll #03)",
-    title: "Columnar Transposition",
-    desc: "Writes text row by row into a grid and reads the columns in the alphabetical order of the keyword's letters.",
-    keyLabel: "Column Keyword",
-    keyPlaceholder: "e.g. HACK",
-    sampleKey: "HACK",
-    samplePlain: "Geeks for Geeks",
-    note: "The last row is padded with _ ; trailing _ is stripped on decryption.",
-    formula: "Read columns in key-rank order",
-  },
-  caesar: {
-    badge: "Member 4 (Roll #04)",
-    title: "Caesar Shift Cipher",
-    desc: "Shifts every letter by a fixed number of positions in the alphabet, wrapping around after Z.",
-    keyLabel: "Shift Key (number)",
-    keyPlaceholder: "e.g. 3",
-    sampleKey: "3",
-    samplePlain: "Attack at Dawn",
-    note: "Only letters are shifted; spaces and symbols stay as they are.",
-    formula: "C = (P + k) mod 26",
-  },
-  otp: {
-    badge: "Member 5 (Roll #05)",
-    title: "One-Time Pad (OTP)",
-    desc: "Combines every character with a truly random key as long as the message. The key must never be reused.",
-    keyLabel: "Pad Key (same length as the message)",
-    keyPlaceholder: "e.g. XMCKL",
-    sampleKey: "XMCKL",
-    samplePlain: "HELLO",
-    note: "Key length must equal the message length.",
-    formula: "C = P ⊕ pad",
-  },
-};
+  function gcd(a, b) {
+    let x = Math.abs(a);
+    let y = Math.abs(b);
+    while (y !== 0) {
+      const t = y;
+      y = x % y;
+      x = t;
+    }
+    return x;
+  }
 
-// ---------- 2. NAKLI (DUMMY) CIPHER ----------
-// Jab tak asli cipher plug nahi hota, yeh chalega.
-const DUMMY = {
-  encrypt(text, key) {
-    return {
-      output: [...text].reverse().join(""),
-      trace: ["(Dummy) Text ulta kar diya.", "Asli cipher abhi plug nahi hua."],
-    };
-  },
-  decrypt(text, key) {
-    return {
-      output: [...text].reverse().join(""),
-      trace: ["(Dummy) Text wapas ulta kar diya."],
-    };
-  },
-};
+  function modInverse(a, m) {
+    const base = ((a % m) + m) % m;
+    for (let x = 1; x < m; x++) {
+      if ((base * x) % m === 1) return x;
+    }
+    return null;
+  }
 
-// Asli ciphers baad mein window.CIPHERS mein register honge
-function getCipher(id) {
-  return (window.CIPHERS && window.CIPHERS[id]) || DUMMY;
-}
+  const ciphers = {
+    caesar: {
+      keyHint: "Enter an integer shift (e.g., 3). Non-letters remain unchanged.",
+      encrypt(plainText, keyRaw) {
+        const trimmed = String(keyRaw).trim();
+        if (trimmed === "" || !/^[+-]?\d+$/.test(trimmed)) {
+          throw new Error("Caesar key must be a whole integer (e.g., 3 or -2).");
+        }
+        const shift = Number(trimmed);
+        return plainText.replace(/[a-zA-Z]/g, (ch) => {
+          const isUpper = ch >= "A" && ch <= "Z";
+          const codeBase = isUpper ? 65 : 97;
+          const idx = ch.charCodeAt(0) - codeBase;
+          return String.fromCharCode(codeBase + mod26(idx + shift));
+        });
+      },
+      decrypt(cipherText, keyRaw) {
+        const trimmed = String(keyRaw).trim();
+        if (trimmed === "" || !/^[+-]?\d+$/.test(trimmed)) {
+          throw new Error("Caesar key must be a whole integer (e.g., 3 or -2).");
+        }
+        const shift = Number(trimmed);
+        return this.encrypt(cipherText, -shift);
+      }
+    },
 
-// ---------- 3. STATE (app abhi kis haal mein hai) ----------
-let activeCipher = "columnar";
-let mode = "encrypt";
+    xor: {
+      keyHint: "Enter a non-empty text key. Encrypt outputs Hex; Decrypt expects Hex.",
+      encrypt(plainText, keyRaw) {
+        if (!keyRaw || keyRaw.length === 0) {
+          throw new Error("XOR key cannot be empty.");
+        }
+        const hexBytes = [];
+        for (let i = 0; i < plainText.length; i++) {
+          const xorVal = plainText.charCodeAt(i) ^ keyRaw.charCodeAt(i % keyRaw.length);
+          hexBytes.push(xorVal.toString(16).padStart(2, "0"));
+        }
+        return hexBytes.join(" ");
+      },
+      decrypt(cipherHex, keyRaw) {
+        if (!keyRaw || keyRaw.length === 0) {
+          throw new Error("XOR key cannot be empty.");
+        }
+        const cleaned = cipherHex.trim().replace(/\s+/g, "");
+        if (!/^[0-9a-fA-F]+$/.test(cleaned) || cleaned.length % 2 !== 0) {
+          throw new Error("XOR ciphertext must be valid hex bytes (e.g., 1a 2b 3c).");
+        }
+        let result = "";
+        for (let i = 0; i < cleaned.length; i += 2) {
+          const byteVal = parseInt(cleaned.slice(i, i + 2), 16);
+          const kCode = keyRaw.charCodeAt((i / 2) % keyRaw.length);
+          result += String.fromCharCode(byteVal ^ kCode);
+        }
+        return result;
+      }
+    },
 
-const $ = (id) => document.getElementById(id);
+    columnar: {
+      keyHint: "Enter an alphabetic keyword of 2+ letters (e.g., CIPHER). Short rows padded with 'X'.",
+      _columnOrder(keyword) {
+        const chars = keyword
+          .toUpperCase()
+          .split("")
+          .map((ch, idx) => ({ ch, idx }));
+        chars.sort((a, b) => (a.ch === b.ch ? a.idx - b.idx : a.ch.localeCompare(b.ch)));
+        const order = new Array(chars.length);
+        chars.forEach((item, sortedRank) => {
+          order[item.idx] = sortedRank;
+        });
+        return order;
+      },
+      encrypt(plainText, keyRaw) {
+        const key = keyRaw.trim().replace(/[^a-zA-Z]/g, "");
+        if (key.length < 2) {
+          throw new Error("Columnar key must have at least 2 letters (e.g., CIPHER).");
+        }
+        const cleanText = plainText.replace(/\s+/g, "").toUpperCase();
+        if (!cleanText) {
+          throw new Error("Enter at least one non-space character to encrypt.");
+        }
 
-// ---------- 4. SCREEN UPDATE KARNE WALE FUNCTIONS ----------
-function updateCount() {
-  $("char-count").textContent = $("input-text").value.length + " chars";
-}
+        const cols = key.length;
+        const rows = Math.ceil(cleanText.length / cols);
+        const padded = cleanText.padEnd(rows * cols, "X");
+        const order = this._columnOrder(key);
 
-function clearResults() {
-  $("output").textContent = "—";
-  $("trace").textContent = "Run a cipher to see the steps here.";
-  $("error").textContent = "";
-}
+        const rankToCol = new Array(cols);
+        order.forEach((rank, colIdx) => {
+          rankToCol[rank] = colIdx;
+        });
 
-function setMode(newMode) {
-  mode = newMode;
-  const enc = mode === "encrypt";
+        let cipher = "";
+        for (let rank = 0; rank < cols; rank++) {
+          const colIdx = rankToCol[rank];
+          for (let r = 0; r < rows; r++) {
+            cipher += padded[r * cols + colIdx];
+          }
+        }
+        return cipher;
+      },
+      decrypt(cipherText, keyRaw) {
+        const key = keyRaw.trim().replace(/[^a-zA-Z]/g, "");
+        if (key.length < 2) {
+          throw new Error("Columnar key must have at least 2 letters (e.g., CIPHER).");
+        }
+        const cleanCipher = cipherText.replace(/\s+/g, "").toUpperCase();
+        const cols = key.length;
+        if (!cleanCipher || cleanCipher.length % cols !== 0) {
+          throw new Error(`Ciphertext length must be a multiple of key length (${cols}).`);
+        }
 
-  $("mode-encrypt").classList.toggle("active", enc);
-  $("mode-decrypt").classList.toggle("active", !enc);
+        const rows = cleanCipher.length / cols;
+        const order = this._columnOrder(key);
+        const rankToCol = new Array(cols);
+        order.forEach((rank, colIdx) => {
+          rankToCol[rank] = colIdx;
+        });
 
-  $("input-label").textContent = enc ? "Plaintext Input" : "Ciphertext Input";
-  $("btn-run").textContent = enc ? "Run Encryption" : "Run Decryption";
-  $("output-label").textContent = enc ? "Ciphertext Output" : "Recovered Plaintext";
-  $("btn-swap").textContent = enc ? "Test Decrypt with Output →" : "Send Back to Encrypt →";
-}
+        const grid = Array.from({ length: rows }, () => new Array(cols).fill(""));
+        let cursor = 0;
+        for (let rank = 0; rank < cols; rank++) {
+          const colIdx = rankToCol[rank];
+          for (let r = 0; r < rows; r++) {
+            grid[r][colIdx] = cleanCipher[cursor++];
+          }
+        }
 
-function loadSample() {
-  const m = META[activeCipher];
-  $("key").value = m.sampleKey;
-  $("input-text").value = m.samplePlain;
-  setMode("encrypt");
-  clearResults();
-  updateCount();
-}
+        let plain = "";
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            plain += grid[r][c];
+          }
+        }
+        return plain;
+      }
+    },
 
-function selectCipher(id) {
-  activeCipher = id;
-  const m = META[id];
+    hill: {
+      keyHint: "Enter 4 integers for 2×2 matrix [a, b; c, d] (e.g., 3, 3, 2, 5). gcd(det, 26) must be 1.",
+      _parseMatrix(keyRaw) {
+        const parts = keyRaw.trim().split(/[\s,;]+/).filter(Boolean);
+        if (parts.length !== 4) {
+          throw new Error("Hill 2×2 key requires 4 integers: a, b, c, d.");
+        }
+        if (parts.some((p) => !/^[+-]?\d+$/.test(p))) {
+          throw new Error("All 4 Hill matrix entries must be integers.");
+        }
+        const nums = parts.map(Number);
+        const [a, b, c, d] = nums.map(mod26);
+        const det = mod26(a * d - b * c);
+        if (gcd(det, 26) !== 1) {
+          throw new Error(`Invalid key matrix: determinant (${det}) is not coprime to 26.`);
+        }
+        return { a, b, c, d, det };
+      },
+      encrypt(plainText, keyRaw) {
+        const { a, b, c, d } = this._parseMatrix(keyRaw);
+        let letters = plainText.replace(/[^a-zA-Z]/g, "").toUpperCase();
+        if (!letters) {
+          throw new Error("Hill cipher requires alphabetic letters (A-Z).");
+        }
+        if (letters.length % 2 !== 0) {
+          letters += "X";
+        }
 
-  document.querySelectorAll(".tab").forEach((tab) => {
-    tab.classList.toggle("active", tab.dataset.cipher === id);
+        let out = "";
+        for (let i = 0; i < letters.length; i += 2) {
+          const x1 = letters.charCodeAt(i) - 65;
+          const x2 = letters.charCodeAt(i + 1) - 65;
+          const y1 = mod26(a * x1 + b * x2);
+          const y2 = mod26(c * x1 + d * x2);
+          out += String.fromCharCode(65 + y1, 65 + y2);
+        }
+        return out;
+      },
+      decrypt(cipherText, keyRaw) {
+        const { a, b, c, d, det } = this._parseMatrix(keyRaw);
+        const letters = cipherText.replace(/[^a-zA-Z]/g, "").toUpperCase();
+        if (!letters || letters.length % 2 !== 0) {
+          throw new Error("Hill 2×2 ciphertext must have an even number of letters (A-Z).");
+        }
+
+        const detInv = modInverse(det, 26);
+        if (detInv === null) {
+          throw new Error("Key matrix has no modular inverse mod 26.");
+        }
+        const invA = mod26(detInv * d);
+        const invB = mod26(detInv * -b);
+        const invC = mod26(detInv * -c);
+        const invD = mod26(detInv * a);
+
+        let out = "";
+        for (let i = 0; i < letters.length; i += 2) {
+          const y1 = letters.charCodeAt(i) - 65;
+          const y2 = letters.charCodeAt(i + 1) - 65;
+          const x1 = mod26(invA * y1 + invB * y2);
+          const x2 = mod26(invC * y1 + invD * y2);
+          out += String.fromCharCode(65 + x1, 65 + x2);
+        }
+        return out;
+      }
+    },
+
+    otp: {
+      keyHint: "Enter an alphabetic key (A-Z) at least as long as your message.",
+      encrypt(plainText, keyRaw) {
+        const letters = plainText.replace(/[^a-zA-Z]/g, "").toUpperCase();
+        const key = keyRaw.replace(/[^a-zA-Z]/g, "").toUpperCase();
+        if (!letters) {
+          throw new Error("OTP requires alphabetic plaintext (A-Z).");
+        }
+        if (key.length < letters.length) {
+          throw new Error(`OTP key needs at least ${letters.length} letters (got ${key.length}).`);
+        }
+        let cipher = "";
+        for (let i = 0; i < letters.length; i++) {
+          const p = letters.charCodeAt(i) - 65;
+          const k = key.charCodeAt(i) - 65;
+          cipher += String.fromCharCode(65 + mod26(p + k));
+        }
+        return cipher;
+      },
+      decrypt(cipherText, keyRaw) {
+        const cipher = cipherText.replace(/[^a-zA-Z]/g, "").toUpperCase();
+        const key = keyRaw.replace(/[^a-zA-Z]/g, "").toUpperCase();
+        if (!cipher) {
+          throw new Error("OTP requires alphabetic ciphertext (A-Z).");
+        }
+        if (key.length < cipher.length) {
+          throw new Error(`OTP key needs at least ${cipher.length} letters (got ${key.length}).`);
+        }
+        let plain = "";
+        for (let i = 0; i < cipher.length; i++) {
+          const c = cipher.charCodeAt(i) - 65;
+          const k = key.charCodeAt(i) - 65;
+          plain += String.fromCharCode(65 + mod26(c - k));
+        }
+        return plain;
+      }
+    }
+  };
+
+  const algorithmSelect = document.getElementById("algorithmSelect");
+  const encryptModeBtn = document.getElementById("encryptModeBtn");
+  const decryptModeBtn = document.getElementById("decryptModeBtn");
+  const keyInput = document.getElementById("keyInput");
+  const toggleKeyBtn = document.getElementById("toggleKeyBtn");
+  const keyHint = document.getElementById("keyHint");
+  const genOtpKeyBtn = document.getElementById("genOtpKeyBtn");
+  const inputLabel = document.getElementById("inputLabel");
+  const inputText = document.getElementById("inputText");
+  const outputLabel = document.getElementById("outputLabel");
+  const outputText = document.getElementById("outputText");
+  const runBtn = document.getElementById("runBtn");
+  const swapBtn = document.getElementById("swapBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const copyBtn = document.getElementById("copyBtn");
+  const errorBox = document.getElementById("errorBox");
+
+  let currentMode = "encrypt";
+
+  function syncAlgorithmUI() {
+    const selected = algorithmSelect.value;
+    keyHint.textContent = ciphers[selected]?.keyHint || "Enter the secret key.";
+    genOtpKeyBtn.hidden = selected !== "otp";
+    hideError();
+  }
+
+  function setMode(mode) {
+    currentMode = mode;
+    const isEncrypt = mode === "encrypt";
+    encryptModeBtn.classList.toggle("active", isEncrypt);
+    decryptModeBtn.classList.toggle("active", !isEncrypt);
+    inputLabel.textContent = isEncrypt ? "Plaintext" : "Ciphertext";
+    outputLabel.textContent = isEncrypt ? "Ciphertext" : "Plaintext";
+    runBtn.textContent = isEncrypt ? "Generate Ciphertext" : "Decrypt to Plaintext";
+    hideError();
+  }
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.hidden = false;
+  }
+
+  function hideError() {
+    errorBox.textContent = "";
+    errorBox.hidden = true;
+  }
+
+  toggleKeyBtn?.addEventListener("click", () => {
+    const isHidden = keyInput.type === "password";
+    keyInput.type = isHidden ? "text" : "password";
+    toggleKeyBtn.textContent = isHidden ? "Hide" : "Show";
   });
 
-  $("member-badge").textContent = m.badge;
-  $("cipher-title").textContent = m.title;
-  $("cipher-desc").textContent = m.desc;
-  $("key-label").textContent = m.keyLabel;
-  $("key").placeholder = m.keyPlaceholder;
-  $("output-note").textContent = m.note;
-  $("trace-formula").textContent = m.formula;
+  genOtpKeyBtn.addEventListener("click", () => {
+    const len = Math.max(1, inputText.value.replace(/[^a-zA-Z]/g, "").length);
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const bytes = new Uint32Array(len);
+    window.crypto.getRandomValues(bytes);
+    let key = "";
+    for (let i = 0; i < len; i++) {
+      key += alphabet[bytes[i] % 26];
+    }
+    keyInput.value = key;
+    hideError();
+  });
 
-  loadSample();
-}
+  runBtn.addEventListener("click", () => {
+    hideError();
+    const cipher = ciphers[algorithmSelect.value];
+    if (!cipher) {
+      showError("Please choose a valid cipher.");
+      return;
+    }
+    if (!inputText.value.trim()) {
+      showError(`Please enter ${currentMode === "encrypt" ? "plaintext" : "ciphertext"}.`);
+      return;
+    }
+    if (!keyInput.value.trim()) {
+      showError("Please enter a secret key.");
+      return;
+    }
 
-// ---------- 5. BUTTONS KA KAAM ----------
-function run() {
-  const key = $("key").value.trim();
-  const text = $("input-text").value;
-  $("error").textContent = "";
+    try {
+      outputText.value =
+        currentMode === "encrypt"
+          ? cipher.encrypt(inputText.value, keyInput.value)
+          : cipher.decrypt(inputText.value, keyInput.value);
+    } catch (err) {
+      showError(err.message || "Unable to complete operation.");
+    }
+  });
 
-  if (!key) {
-    $("error").textContent = "Please enter a key.";
-    return;
-  }
-  if (!text) {
-    $("error").textContent = "Please enter some text.";
-    return;
-  }
+  swapBtn.addEventListener("click", () => {
+    if (!outputText.value) return;
+    inputText.value = outputText.value;
+    outputText.value = "";
+    setMode(currentMode === "encrypt" ? "decrypt" : "encrypt");
+  });
 
-  try {
-    const result = getCipher(activeCipher)[mode](text, key);
-    $("output").textContent = result.output;
-    $("trace").textContent = result.trace.join("\n");
-  } catch (err) {
-    $("error").textContent = err.message;
-  }
-}
+  clearBtn.addEventListener("click", () => {
+    inputText.value = "";
+    outputText.value = "";
+    keyInput.value = "";
+    keyInput.type = "password";
+    if (toggleKeyBtn) toggleKeyBtn.textContent = "Show";
+    hideError();
+  });
 
-async function copyOutput() {
-  const out = $("output").textContent;
-  if (out === "—") return;
-  try {
-    await navigator.clipboard.writeText(out);
-    $("btn-copy").textContent = "Copied ✓";
-    setTimeout(() => {
-      $("btn-copy").textContent = "Copy";
-    }, 1200);
-  } catch (err) {
-    $("error").textContent = "Copy failed. Select the output and press Ctrl+C.";
-  }
-}
+  copyBtn.addEventListener("click", async () => {
+    if (!outputText.value) return;
+    try {
+      await navigator.clipboard.writeText(outputText.value);
+      copyBtn.textContent = "Copied!";
+      setTimeout(() => (copyBtn.textContent = "Copy"), 1200);
+    } catch {
+      showError("Could not copy automatically.");
+    }
+  });
 
-function swap() {
-  const out = $("output").textContent;
-  if (out === "—") return;
-  $("input-text").value = out;
-  updateCount();
-  setMode(mode === "encrypt" ? "decrypt" : "encrypt");
-  run();
-}
+  encryptModeBtn.addEventListener("click", () => setMode("encrypt"));
+  decryptModeBtn.addEventListener("click", () => setMode("decrypt"));
+  algorithmSelect.addEventListener("change", syncAlgorithmUI);
 
-// ---------- 6. EVENTS JORNA ----------
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => selectCipher(tab.dataset.cipher));
-});
-$("mode-encrypt").addEventListener("click", () => setMode("encrypt"));
-$("mode-decrypt").addEventListener("click", () => setMode("decrypt"));
-$("btn-run").addEventListener("click", run);
-$("btn-sample").addEventListener("click", loadSample);
-$("btn-copy").addEventListener("click", copyOutput);
-$("btn-swap").addEventListener("click", swap);
-$("input-text").addEventListener("input", updateCount);
-
-// ---------- 7. START ----------
-selectCipher("columnar");
+  syncAlgorithmUI();
+  setMode("encrypt");
+})();

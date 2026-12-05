@@ -3,114 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CipherVault</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-
+  <title>Cipher Building Studio</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <main class="container">
+    <header class="header">
+      <h1>Cipher Building Lab</h1>
+      <p class="subtitle">Encryption &amp; Decryption Workbench</p>
+    </header>
 
-  <!-- 1. HEADER -->
-  <header class="site-header">
-    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="2" />
-      <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 4" />
-      <circle cx="24" cy="24" r="7.5" fill="currentColor" />
-      <circle class="keyhole" cx="24" cy="22.5" r="2.6" />
-      <rect class="keyhole" x="22.8" y="22.5" width="2.4" height="7" rx="1.2" />
-    </svg>
-    <div>
-      <h1>CipherVault</h1>
-      <p>Plaintext → Algorithm → Ciphertext, with every step shown.</p>
-    </div>
-  </header>
-
-  <!-- 2. MEMBER TABS -->
-  <nav id="tabs" aria-label="Cipher modules">
-    <button type="button" class="tab" data-cipher="xor">
-      <span class="tab-meta"><span>Member 1</span><span>Roll #01</span></span>
-      <strong>XOR Cipher</strong>
-    </button>
-    <button type="button" class="tab" data-cipher="hill">
-      <span class="tab-meta"><span>Member 2</span><span>Roll #02</span></span>
-      <strong>Hill 2×2</strong>
-    </button>
-    <button type="button" class="tab active" data-cipher="columnar">
-      <span class="tab-meta"><span>Member 3</span><span>Roll #03</span></span>
-      <strong>Transposition</strong>
-    </button>
-    <button type="button" class="tab" data-cipher="caesar">
-      <span class="tab-meta"><span>Member 4</span><span>Roll #04</span></span>
-      <strong>Caesar Shift</strong>
-    </button>
-    <!-- Member 5: apne group ka asal cipher likhna (OTP ya Vigenère) -->
-    <button type="button" class="tab" data-cipher="otp">
-      <span class="tab-meta"><span>Member 5</span><span>Roll #05</span></span>
-      <strong>OTP</strong>
-    </button>
-  </nav>
-
-  <main class="workspace">
-
-    <!-- 3. LEFT PANEL: INPUT -->
-    <section class="panel panel-input">
-      <div class="panel-top">
-        <span id="member-badge">Member 3 (Roll #03)</span>
-        <button type="button" id="btn-sample" class="btn-ghost">Load Sample</button>
-      </div>
-
-      <h2 id="cipher-title">Columnar Transposition</h2>
-      <p id="cipher-desc">Writes text row by row into a grid and reads the columns in the order of the keyword's letters.</p>
-
-      <hr class="divider" />
-
-      <span class="field-label">Operation Mode</span>
-      <div class="mode-toggle">
-        <button type="button" id="mode-encrypt" class="active">Encrypt</button>
-        <button type="button" id="mode-decrypt">Decrypt</button>
-      </div>
-
-      <label class="field-label" id="key-label" for="key">Column Keyword</label>
-      <input type="text" id="key" placeholder="e.g. HACK" autocomplete="off" spellcheck="false" />
-
-      <div class="field-head">
-        <label class="field-label" id="input-label" for="input-text">Plaintext Input</label>
-        <span id="char-count">0 chars</span>
-      </div>
-      <textarea id="input-text" placeholder="Type or paste text here..." spellcheck="false"></textarea>
-
-      <button type="button" id="btn-run">Run Encryption</button>
-      <p id="error" role="alert"></p>
-    </section>
-
-    <!-- 4. RIGHT PANEL: OUTPUT + TRACE -->
-    <section class="panel panel-output">
-      <div class="out-head">
-        <div>
-          <h3 id="output-label">Ciphertext Output</h3>
-          <p id="output-note"></p>
+    <section class="card">
+      <div class="controls-grid">
+        <div class="field">
+          <label for="algorithmSelect">Select Algorithm</label>
+          <select id="algorithmSelect">
+            <option value="caesar">Caesar Cipher</option>
+            <option value="xor">XOR Cipher</option>
+            <option value="columnar">Columnar Transposition</option>
+            <option value="hill">Hill Cipher (2×2)</option>
+            <option value="otp">One-Time Pad (OTP)</option>
+          </select>
         </div>
-        <div class="toolbar">
-          <button type="button" id="btn-copy" class="btn-ghost">Copy</button>
-          <button type="button" id="btn-swap" class="btn-ghost btn-accent">Test Decrypt with Output →</button>
+
+        <div class="field">
+          <label>Operation Mode</label>
+          <div class="mode-toggle" role="group" aria-label="Operation Mode">
+            <button type="button" id="encryptModeBtn" class="mode-btn active" data-mode="encrypt">
+              Encrypt
+            </button>
+            <button type="button" id="decryptModeBtn" class="mode-btn" data-mode="decrypt">
+              Decrypt
+            </button>
+          </div>
         </div>
       </div>
 
-      <pre id="output" aria-live="polite">—</pre>
+      <div class="field">
+        <div class="output-header">
+          <label for="keyInput">Secret Key</label>
+          <div style="display: flex; gap: 0.4rem;">
+            <button type="button" id="toggleKeyBtn" class="small-btn">Show</button>
+            <button type="button" id="genOtpKeyBtn" class="small-btn" hidden>Generate OTP Key</button>
+          </div>
+        </div>
+        <input type="password" id="keyInput" placeholder="Enter key..." autocomplete="off" />
+        <small id="keyHint" class="hint"></small>
+      </div>
 
-      <div class="trace-section">
-        <h3>Step-by-Step Math &amp; Viva Execution Trace</h3>
-        <code id="trace-formula"></code>
-        <pre id="trace">Run a cipher to see the steps here.</pre>
+      <div class="field">
+        <label id="inputLabel" for="inputText">Plaintext</label>
+        <textarea id="inputText" rows="4" placeholder="Type your message here..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="runBtn" class="primary-btn">Generate Ciphertext</button>
+        <button type="button" id="swapBtn" class="secondary-btn">Use Output as Input</button>
+        <button type="button" id="clearBtn" class="ghost-btn">Clear</button>
+      </div>
+
+      <p id="errorBox" class="error-msg" role="alert" hidden></p>
+
+      <div class="field output-section">
+        <div class="output-header">
+          <label id="outputLabel" for="outputText">Ciphertext</label>
+          <button type="button" id="copyBtn" class="small-btn">Copy</button>
+        </div>
+        <textarea id="outputText" rows="4" readonly placeholder="Result will appear here..."></textarea>
       </div>
     </section>
-
   </main>
-
-  <script src="script.js"></script>
-  
 </body>
 </html>
