@@ -1,0 +1,432 @@
+/* ---------- 1. TOKENS ---------- */
+:root {
+  --ink: #0b1020;
+  --steel: #121a2e;
+  --inset: #080d19;
+  --line: #263150;
+  --text: #e9edf5;
+  --muted: #94a0ba;
+  --brass: #e2b862;
+  --danger: #ff8080;
+
+  --r-lg: 16px;
+  --r-sm: 8px;
+
+  --display: "Fraunces", Georgia, serif;
+  --sans: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 40px 24px 64px;
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--sans);
+  line-height: 1.6;
+}
+
+.site-header,
+#tabs,
+.workspace {
+  max-width: 1120px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------- 2. HEADER ---------- */
+.site-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 32px;
+}
+
+.logo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  color: var(--brass);
+}
+
+.logo .keyhole {
+  fill: var(--ink);
+}
+
+.site-header h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.site-header p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* ---------- 3. TABS ---------- */
+#tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--steel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.tab-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.tab strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tab:hover {
+  border-color: var(--brass);
+}
+
+.tab.active {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: var(--ink);
+}
+
+.tab.active .tab-meta {
+  color: rgba(11, 16, 32, 0.7);
+}
+
+/* ---------- 4. PANELS ---------- */
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.panel {
+  min-width: 0;
+  padding: 28px;
+  background: var(--steel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.panel-top,
+.out-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+#member-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--brass);
+  border: 1px solid var(--brass);
+  border-radius: 999px;
+}
+
+.panel h2 {
+  margin: 18px 0 6px;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+#cipher-desc {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.divider {
+  margin: 24px 0 4px;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- 5. FORM ---------- */
+.field-label {
+  display: block;
+  margin: 20px 0 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+#char-count {
+  margin-bottom: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 15px;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #5d6a87;
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px rgba(226, 184, 98, 0.2);
+}
+
+/* ---------- 6. BUTTONS ---------- */
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-ghost {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.btn-ghost:hover {
+  border-color: var(--brass);
+}
+
+.btn-accent {
+  color: var(--brass);
+  border-color: rgba(226, 184, 98, 0.5);
+}
+
+.mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.mode-toggle button {
+  padding: 10px;
+  font-weight: 600;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.mode-toggle button:hover {
+  color: var(--text);
+}
+
+.mode-toggle button.active {
+  background: var(--brass);
+  color: var(--ink);
+}
+
+#btn-run {
+  width: 100%;
+  margin-top: 22px;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--brass);
+  border: none;
+  border-radius: var(--r-sm);
+  transition: filter 0.15s;
+}
+
+#btn-run:hover {
+  filter: brightness(1.08);
+}
+
+#error {
+  min-height: 1.4em;
+  margin: 12px 0 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--danger);
+}
+
+/* ---------- 7. OUTPUT AND TRACE ---------- */
+.panel-output h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+#output-note {
+  margin: 4px 0 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#output {
+  margin: 20px 0 0;
+  padding: 18px 20px;
+  min-height: 96px;
+  font-family: var(--mono);
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--brass);
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brass);
+  border-radius: var(--r-sm);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.trace-section {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.trace-section h3 {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#trace-formula {
+  display: inline-block;
+  margin: 10px 0 14px;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--brass);
+  background: var(--inset);
+  border-radius: 6px;
+}
+
+#trace-formula:empty {
+  display: none;
+}
+
+#trace {
+  margin: 10px 0 0;
+  padding: 18px 20px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--text);
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+/* ---------- 8. ACCESSIBILITY AND MOBILE ---------- */
+button:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+@media (max-width: 960px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  #tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #tabs .tab:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  body {
+    padding: 28px 16px 48px;
+  }
+  .site-header h1 {
+    font-size: 34px;
+  }
+  .panel {
+    padding: 20px;
+  }
+  .out-head {
+    flex-direction: column;
+  }
+  .toolbar {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
