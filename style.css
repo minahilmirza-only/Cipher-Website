@@ -1,15 +1,15 @@
 :root {
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --surface-2: #0b1120;
-  --text: #f8fafc;
-  --muted: #94a3b8;
-  --primary: #38bdf8;
-  --primary-hover: #0ea5e9;
-  --primary-text: #082f49;
-  --border: #334155;
-  --error: #f87171;
-  --error-bg: rgba(248, 113, 113, 0.12);
+  --bg: #170b14;
+  --surface: #261221;
+  --surface-2: #120810;
+  --text: #fdf2f8;
+  --muted: #d8a7c2;
+  --primary: #f472b6;
+  --primary-hover: #ec4899;
+  --primary-text: #2a071b;
+  --border: #4c223e;
+  --error: #fb7185;
+  --error-bg: rgba(251, 113, 133, 0.14);
   --radius: 12px;
 }
 
@@ -57,7 +57,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.5rem;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
 }
 
 .controls-grid {
@@ -126,7 +126,7 @@ textarea {
 }
 
 textarea[readonly] {
-  color: #e2e8f0;
+  color: #fce7f3;
 }
 
 select:focus,
@@ -135,7 +135,7 @@ input[type="password"]:focus,
 textarea:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+  box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.22);
 }
 
 .hint {
@@ -170,7 +170,7 @@ textarea:focus {
 
 .mode-btn:hover:not(.active) {
   color: var(--text);
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: rgba(244, 114, 182, 0.06);
 }
 
 .mode-btn.active {
@@ -218,7 +218,7 @@ button {
 }
 
 .secondary-btn:hover {
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: rgba(244, 114, 182, 0.08);
   border-color: var(--muted);
 }
 
@@ -235,7 +235,7 @@ button {
 
 .ghost-btn:hover {
   color: var(--text);
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: rgba(244, 114, 182, 0.06);
 }
 
 .small-btn {
@@ -258,7 +258,7 @@ button {
   margin: 1rem 0 0;
   padding: 0.65rem 0.85rem;
   background-color: var(--error-bg);
-  border: 1px solid rgba(248, 113, 113, 0.45);
+  border: 1px solid rgba(251, 113, 133, 0.45);
   border-radius: 8px;
   color: var(--error);
   font-size: 0.9rem;
@@ -276,7 +276,7 @@ button {
   background-color: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: 8px;
-  color: #e2e8f0;
+  color: #fce7f3;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.85rem;
   line-height: 1.7;
