@@ -1,18 +1,18 @@
 const SETTINGS = {
+  affine: {
+    name: "Affine Cipher",
+    hint: "Two integers a and b, e.g. 5, 8. gcd(a, 26) must be 1 so decryption works.",
+    placeholder: "e.g. 5, 8",
+  },
   caesar: {
     name: "Caesar Cipher",
-    hint: "Whole number, e.g. 3 or -3. Each letter moves that many places in the alphabet.",
+    hint: "Whole number, e.g. 3 or -3. Each letter moves that many places; case and symbols stay intact.",
     placeholder: "e.g. 3",
   },
-  xor: {
-    name: "XOR Cipher",
-    hint: "Any text. The key repeats along the message. Output is shown as hex bytes.",
-    placeholder: "e.g. KEY",
-  },
-  columnar: {
-    name: "Columnar Transposition",
-    hint: "A keyword, e.g. HACK. Its letters decide the column order. Padding uses _",
-    placeholder: "e.g. HACK",
+  bifid: {
+    name: "Bifid Cipher",
+    hint: "Optional keyword for 5×5 Polybius grid (J = I, period = 5). Leave empty for standard grid.",
+    placeholder: "e.g. SECRET (or blank)",
   },
   hill: {
     name: "Hill Cipher (2×2)",
@@ -42,6 +42,7 @@ function gcd(a, b) {
 
 function modInverse(a, m = 26) {
   const base = mod(a, m);
+  if (gcd(base, m) !== 1) return -1;
   for (let x = 1; x < m; x++) {
     if (mod(base * x, m) === 1) return x;
   }
@@ -114,10 +115,62 @@ function multiplyMatrixText(text, matrix) {
 
 // ---------- 2. REAL CIPHERS REGISTRY ----------
 window.CIPHERS = {
+  affine: {
+    _parseKeys(keyRaw) {
+      const parts = keyRaw.trim().split(/[\s,]+/).filter(Boolean);
+      if (parts.length !== 2) {
+        throw new Error("Affine key requires two integers a and b (e.g., 5, 8).");
+      }
+      const aNum = Number(parts[0]);
+      const bNum = Number(parts[1]);
+      if (!Number.isInteger(aNum) || !Number.isInteger(bNum)) {
+        throw new Error("Both 'a' and 'b' must be whole integers.");
+      }
+      const a = mod(aNum, 26);
+      const b = mod(bNum, 26);
+      const aInv = modInverse(a, 26);
+      if (gcd(a, 26) !== 1 || aInv === -1) {
+        throw new Error(`Invalid key 'a' (${aNum}): gcd(a, 26) must be 1.`);
+      }
+      return { a, b, aInv };
+    },
+    encrypt(text, keyRaw) {
+      const { a, b } = this._parseKeys(keyRaw);
+      const output = text.replace(/[a-zA-Z]/g, (ch) => {
+        const isUpper = ch >= "A" && ch <= "Z";
+        const base = isUpper ? 65 : 97;
+        const x = ch.charCodeAt(0) - base;
+        const y = mod(a * x + b, 26);
+        return String.fromCharCode(base + y);
+      });
+      return {
+        output,
+        trace: [`Affine Encrypt with a=${a}, b=${b}: E(x) = (${a}x + ${b}) mod 26`],
+      };
+    },
+    decrypt(text, keyRaw) {
+      const { a, b, aInv } = this._parseKeys(keyRaw);
+      const output = text.replace(/[a-zA-Z]/g, (ch) => {
+        const isUpper = ch >= "A" && ch <= "Z";
+        const base = isUpper ? 65 : 97;
+        const y = ch.charCodeAt(0) - base;
+        const x = mod(aInv * (y - b), 26);
+        return String.fromCharCode(base + x);
+      });
+      return {
+        output,
+        trace: [
+          `Affine Decrypt with a=${a}, a⁻¹=${aInv} (mod 26), b=${b}: D(y) = ${aInv}(y - ${b}) mod 26`,
+        ],
+      };
+    },
+  },
+
   caesar: {
     encrypt(text, keyRaw) {
-      const parsed = Number(keyRaw);
-      if (!Number.isInteger(parsed)) {
+      const trimmed = keyRaw.trim();
+      const parsed = Number(trimmed);
+      if (!trimmed || !Number.isInteger(parsed)) {
         throw new Error("Caesar key must be a whole integer (e.g., 3 or -3).");
       }
       const shift = mod(parsed, 26);
@@ -131,8 +184,9 @@ window.CIPHERS = {
       };
     },
     decrypt(text, keyRaw) {
-      const parsed = Number(keyRaw);
-      if (!Number.isInteger(parsed)) {
+      const trimmed = keyRaw.trim();
+      const parsed = Number(trimmed);
+      if (!trimmed || !Number.isInteger(parsed)) {
         throw new Error("Caesar key must be a whole integer (e.g., 3 or -3).");
       }
       const shift = mod(parsed, 26);
@@ -147,112 +201,113 @@ window.CIPHERS = {
     },
   },
 
-  xor: {
-    encrypt(text, key) {
-      if (!key) throw new Error("XOR key cannot be empty.");
-      const hex = [];
-      for (let i = 0; i < text.length; i++) {
-        const val = text.charCodeAt(i) ^ key.charCodeAt(i % key.length);
-        hex.push(val.toString(16).toUpperCase().padStart(2, "0"));
-      }
-      return {
-        output: hex.join(" "),
-        trace: [`XORed ${text.length} character(s) with repeating key "${key}" -> Hex`],
-      };
-    },
-    decrypt(text, key) {
-      if (!key) throw new Error("XOR key cannot be empty.");
-      const parts = text.trim().split(/\s+/).filter(Boolean);
-      if (!parts.length) throw new Error("Enter hex bytes to decrypt.");
-      let output = "";
-      for (let i = 0; i < parts.length; i++) {
-        if (!/^[0-9a-fA-F]{1,2}$/.test(parts[i])) {
-          throw new Error(`Invalid hex byte: "${parts[i]}"`);
-        }
-        const byteVal = parseInt(parts[i], 16);
-        output += String.fromCharCode(byteVal ^ key.charCodeAt(i % key.length));
-      }
-      return {
-        output,
-        trace: [`Decoded ${parts.length} hex byte(s) with repeating key "${key}"`],
-      };
-    },
-  },
-
-  columnar: {
-    _ranks(keyword) {
-      const cols = keyword.length;
-      const rank = new Array(cols);
-      for (let i = 0; i < cols; i++) {
-        rank[i] = 1;
-        for (let j = 0; j < cols; j++) {
-          if (keyword[j] < keyword[i] || (keyword[j] === keyword[i] && j < i)) {
-            rank[i]++;
-          }
+  bifid: {
+    _baseAlphabet: "ABCDEFGHIKLMNOPQRSTUVWXYZ",
+    _period: 5,
+    _buildGrid(keyword) {
+      let grid = "";
+      const seen = new Set();
+      const cleanKey = (keyword || "").toUpperCase().replace(/J/g, "I");
+      for (const ch of cleanKey) {
+        if (this._baseAlphabet.includes(ch) && !seen.has(ch)) {
+          seen.add(ch);
+          grid += ch;
         }
       }
-      return rank;
+      for (const ch of this._baseAlphabet) {
+        if (!seen.has(ch)) {
+          seen.add(ch);
+          grid += ch;
+        }
+      }
+      return grid;
+    },
+    _encryptBlock(block, grid) {
+      const len = block.length;
+      const rows = [];
+      const cols = [];
+      for (let i = 0; i < len; i++) {
+        const pos = grid.indexOf(block[i]);
+        rows.push(Math.floor(pos / 5));
+        cols.push(pos % 5);
+      }
+      const combined = rows.concat(cols);
+      let out = "";
+      for (let i = 0; i < combined.length; i += 2) {
+        const pos = combined[i] * 5 + combined[i + 1];
+        out += grid[pos];
+      }
+      return out;
+    },
+    _decryptBlock(block, grid) {
+      const len = block.length;
+      const combined = [];
+      for (let i = 0; i < len; i++) {
+        const pos = grid.indexOf(block[i]);
+        combined.push(Math.floor(pos / 5));
+        combined.push(pos % 5);
+      }
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        const r = combined[i];
+        const c = combined[len + i];
+        out += grid[r * 5 + c];
+      }
+      return out;
     },
     encrypt(text, keyRaw) {
-      const key = keyRaw.toUpperCase();
-      const cols = key.length;
-      const rows = Math.ceil(text.length / cols);
-      const padded = text.padEnd(rows * cols, "_");
-      const rank = this._ranks(key);
-
-      const grid = Array.from({ length: rows }, () => new Array(cols));
-      let k = 0;
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          grid[r][c] = padded[k++];
-        }
+      const grid = this._buildGrid(keyRaw);
+      const prepared = text.toUpperCase().replace(/J/g, "I");
+      let lettersOnly = "";
+      for (const ch of prepared) {
+        if (grid.includes(ch)) lettersOnly += ch;
       }
 
+      let encLetters = "";
+      for (let i = 0; i < lettersOnly.length; i += this._period) {
+        const block = lettersOnly.slice(i, i + this._period);
+        encLetters += this._encryptBlock(block, grid);
+      }
+
+      let idx = 0;
       let output = "";
-      for (let n = 1; n <= cols; n++) {
-        for (let c = 0; c < cols; c++) {
-          if (rank[c] === n) {
-            for (let r = 0; r < rows; r++) {
-              output += grid[r][c];
-            }
-          }
-        }
+      for (const ch of prepared) {
+        output += grid.includes(ch) ? encLetters[idx++] : ch;
       }
+
       return {
         output,
-        trace: [`Grid: ${rows}x${cols} using key "${key}" (padded with '_')`],
+        trace: [
+          `Polybius grid built (J = I, period = ${this._period})`,
+          `Encrypted ${lettersOnly.length} letter(s) in blocks of ${this._period}`,
+        ],
       };
     },
     decrypt(text, keyRaw) {
-      const key = keyRaw.toUpperCase();
-      const cols = key.length;
-      if (text.length % cols !== 0) {
-        throw new Error(`Ciphertext length must be a multiple of key length (${cols}).`);
-      }
-      const rows = text.length / cols;
-      const rank = this._ranks(key);
-      const grid = Array.from({ length: rows }, () => new Array(cols));
-
-      let p = 0;
-      for (let n = 1; n <= cols; n++) {
-        for (let c = 0; c < cols; c++) {
-          if (rank[c] === n) {
-            for (let r = 0; r < rows; r++) {
-              grid[r][c] = text[p++];
-            }
-          }
-        }
+      const grid = this._buildGrid(keyRaw);
+      const prepared = text.toUpperCase().replace(/J/g, "I");
+      let lettersOnly = "";
+      for (const ch of prepared) {
+        if (grid.includes(ch)) lettersOnly += ch;
       }
 
-      let decrypted = "";
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          decrypted += grid[r][c];
-        }
+      let decLetters = "";
+      for (let i = 0; i < lettersOnly.length; i += this._period) {
+        const block = lettersOnly.slice(i, i + this._period);
+        decLetters += this._decryptBlock(block, grid);
       }
+
+      let idx = 0;
+      let output = "";
+      for (const ch of prepared) {
+        output += grid.includes(ch) ? decLetters[idx++] : ch;
+      }
+
       return {
-        output: decrypted.replace(/_+$/, ""),
-        trace: [`Reconstructed ${rows}x${cols} grid using key "${key}" and trimmed trailing '_'`],
+        output,
+        trace: [
+          `Decrypted ${lettersOnly.length} letter(s) using Polybius grid (period = ${this._period})`,
+        ],
       };
     },
   },
@@ -413,7 +468,7 @@ function setMode(newMode) {
 
 function applyAlgorithm() {
   const id = $("algorithmSelect").value;
-  const s = SETTINGS[id];
+  const s = SETTINGS[id] || SETTINGS.affine;
 
   $("keyHint").textContent = s.hint;
   $("keyInput").placeholder = s.placeholder;
@@ -430,10 +485,10 @@ function run() {
   clearError();
 
   const id = $("algorithmSelect").value;
-  const key = $("keyInput").value.trim();
+  const key = $("keyInput").value;
   const text = $("inputText").value;
 
-  if (!key) {
+  if (id !== "bifid" && !key.trim()) {
     showError("Please enter a key.");
     return;
   }
