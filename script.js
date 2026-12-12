@@ -4,10 +4,9 @@ const SETTINGS = {
     hint: "Two integers a and b, e.g. 5, 8. gcd(a, 26) must be 1 so decryption works.",
     placeholder: "e.g. 5, 8",
   },
- 
   fibonacci: {
     name: "Fibonacci Shift Cipher",
-    hint: "Two starting numbers, e.g. 1 1. Each letter is shifted by the next Fibonacci number (mod 26).",
+    hint: "Two whole numbers: the first two Fibonacci numbers, e.g. 1 1. Each letter is shifted by the next Fibonacci number (mod 26); case and symbols stay intact.",
     placeholder: "e.g. 1 1",
   },
   bifid: {
@@ -167,38 +166,71 @@ window.CIPHERS = {
     },
   },
 
-  caesar: {
-    encrypt(text, keyRaw) {
-      const trimmed = keyRaw.trim();
-      const parsed = Number(trimmed);
-      if (!trimmed || !Number.isInteger(parsed)) {
-        throw new Error("Caesar key must be a whole integer (e.g., 3 or -3).");
+  fibonacci: {
+    // Key = Fibonacci ke pehle do number (jaise "1 1" ya "1, 1")
+    _parseSeeds(keyRaw) {
+      const parts = keyRaw.trim().split(/[\s,]+/).filter(Boolean);
+      if (parts.length !== 2) {
+        throw new Error("Fibonacci key needs two whole numbers (e.g., 1 1).");
       }
-      const shift = mod(parsed, 26);
+      const s1 = Number(parts[0]);
+      const s2 = Number(parts[1]);
+      if (!Number.isInteger(s1) || !Number.isInteger(s2)) {
+        throw new Error("Both starting numbers must be whole integers.");
+      }
+      return { s1, s2, a: mod(s1, 26), b: mod(s2, 26) };
+    },
+    // direction: +1 = encrypt (shift aage), -1 = decrypt (shift peeche)
+    _shiftText(text, keyRaw, direction) {
+      const { s1, s2, a: startA, b: startB } = this._parseSeeds(keyRaw);
+      let a = startA;
+      let b = startB;
+
+      const shifts = [];
+      const steps = [];
+      const sign = direction === 1 ? "+" : "-";
+
       const output = text.replace(/[a-zA-Z]/g, (ch) => {
         const base = ch >= "A" && ch <= "Z" ? 65 : 97;
-        return String.fromCharCode(base + mod(ch.charCodeAt(0) - base + shift, 26));
+        const p = ch.charCodeAt(0) - base;
+        const c = mod(p + direction * a, 26);
+        const out = String.fromCharCode(base + c);
+
+        if (steps.length < 10) {
+          steps.push(`  ${ch} (${p}) ${sign} ${a} = ${c} -> ${out}`);
+        }
+        shifts.push(a);
+
+        const next = (a + b) % 26; // mod 26 rakho taake number bare na hon
+        a = b;
+        b = next;
+        return out;
       });
-      return {
-        output,
-        trace: [`Normalized shift: ${parsed} -> ${shift} (mod 26)`],
-      };
+
+      const trace = [
+        `Key: first two Fibonacci numbers = ${s1}, ${s2} (mod 26: ${mod(s1, 26)}, ${mod(s2, 26)})`,
+      ];
+
+      if (shifts.length === 0) {
+        trace.push("No letters found, so the text is unchanged.");
+      } else {
+        trace.push(
+          `Shift for each letter = next Fibonacci number mod 26: ${shifts.slice(0, 12).join(", ")}${shifts.length > 12 ? ", ..." : ""}`
+        );
+        trace.push(direction === 1 ? "Encrypt: new = (letter + shift) mod 26" : "Decrypt: old = (letter - shift) mod 26");
+        trace.push(...steps);
+        if (shifts.length > steps.length) {
+          trace.push(`  ... and ${shifts.length - steps.length} more letter(s)`);
+        }
+      }
+
+      return { output, trace };
+    },
+    encrypt(text, keyRaw) {
+      return this._shiftText(text, keyRaw, 1);
     },
     decrypt(text, keyRaw) {
-      const trimmed = keyRaw.trim();
-      const parsed = Number(trimmed);
-      if (!trimmed || !Number.isInteger(parsed)) {
-        throw new Error("Caesar key must be a whole integer (e.g., 3 or -3).");
-      }
-      const shift = mod(parsed, 26);
-      const output = text.replace(/[a-zA-Z]/g, (ch) => {
-        const base = ch >= "A" && ch <= "Z" ? 65 : 97;
-        return String.fromCharCode(base + mod(ch.charCodeAt(0) - base - shift, 26));
-      });
-      return {
-        output,
-        trace: [`Normalized shift: ${parsed} -> ${shift} (mod 26), shifted backward`],
-      };
+      return this._shiftText(text, keyRaw, -1);
     },
   },
 
@@ -582,7 +614,7 @@ function generateOtpKey() {
   $("toggleKeyBtn").textContent = "Hide";
 }
 
-// ---------- 7. EVENTS JORNA ----------
+// ---------- 7. EVENTS COMBINING ----------
 $("algorithmSelect").addEventListener("change", applyAlgorithm);
 $("encryptModeBtn").addEventListener("click", () => setMode("encrypt"));
 $("decryptModeBtn").addEventListener("click", () => setMode("decrypt"));
