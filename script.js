@@ -4,10 +4,11 @@ const SETTINGS = {
     hint: "Two integers a and b, e.g. 5, 8. gcd(a, 26) must be 1 so decryption works.",
     placeholder: "e.g. 5, 8",
   },
-  caesar: {
-    name: "Caesar Cipher",
-    hint: "Whole number, e.g. 3 or -3. Each letter moves that many places; case and symbols stay intact.",
-    placeholder: "e.g. 3",
+ 
+  fibonacci: {
+    name: "Fibonacci Shift Cipher",
+    hint: "Two starting numbers, e.g. 1 1. Each letter is shifted by the next Fibonacci number (mod 26).",
+    placeholder: "e.g. 1 1",
   },
   bifid: {
     name: "Bifid Cipher",
