@@ -1,99 +1,82 @@
-public class AffineCipher {
 
-    private static int gcd(int a, int b) {
-        while (b != 0) {
-            int temp = b;
-            b = a % b;
-            a = temp;
-        }
-        return Math.abs(a);
-    }
+public class AffineCipher{
 
-    private static int mod26(int n) {
-        return ((n % 26) + 26) % 26;
-    }
 
-    // Finds modular multiplicative inverse of 'a' modulo 26
-    public static int modInverse26(int a) {
-        int cleanA = mod26(a);
-        if (gcd(cleanA, 26) != 1) {
-            throw new IllegalArgumentException(
-                "Invalid key 'a' (" + a + "): gcd(a, 26) must be 1 for decryption to exist."
-            );
-        }
+    // Key values of a and b
+    static int a = 17;
+    static int b = 20;
 
-        for (int x = 1; x < 26; x++) {
-            if ((cleanA * x) % 26 == 1) {
-                return x;
+    static String encryptMessage(char[] msg) 
+    {
+        /// Cipher Text initially empty
+        String cipher = "";
+        for (int i = 0; i < msg.length; i++)
+        {
+            // Avoid space to be encrypted 
+            /* applying encryption formula ( a x + b ) mod m
+            {here x is msg[i] and m is 26} and added 'A' to 
+            bring it in range of ascii alphabet[ 65-90 | A-Z ] */ 
+            if (msg[i] != ' ') 
+            {
+                cipher = cipher
+                        + (char) ((((a * (msg[i] - 'A')) + b) % 26) + 'A');
+            } else // else simply append space character
+            {
+                cipher += msg[i];
             }
         }
-        throw new IllegalArgumentException("No modular inverse found for a = " + a);
+        return cipher;
     }
 
-    public static String encrypt(String text, int a, int b) {
-        if (text == null || text.isEmpty()) return "";
-        // Ensure 'a' is valid so encryption and decryption are always invertible
-        modInverse26(a);
+    static String decryptCipher(String cipher) 
+    {
+        String msg = "";
+        int a_inv = 0;
+        int flag = 0;
 
-        int cleanA = mod26(a);
-        int cleanB = mod26(b);
-        StringBuilder result = new StringBuilder();
+        //Find a^-1 (the multiplicative inverse of a 
+        //in the group of integers modulo m.) 
+        for (int i = 0; i < 26; i++) 
+        {
+            flag = (a * i) % 26;
 
-        for (int i = 0; i < text.length(); i++) {
-            char ch = text.charAt(i);
-
-            if (ch >= 'A' && ch <= 'Z') {
-                int x = ch - 'A';
-                int y = (cleanA * x + cleanB) % 26;
-                result.append((char) (y + 'A'));
-            } else if (ch >= 'a' && ch <= 'z') {
-                int x = ch - 'a';
-                int y = (cleanA * x + cleanB) % 26;
-                result.append((char) (y + 'a'));
-            } else {
-                result.append(ch);
+            // Check if (a*i)%26 == 1,
+            // then i will be the multiplicative inverse of a
+            if (flag == 1) 
+            {
+                a_inv = i;
             }
         }
-
-        return result.toString();
-    }
-
-    public static String decrypt(String cipherText, int a, int b) {
-        if (cipherText == null || cipherText.isEmpty()) return "";
-
-        int cleanB = mod26(b);
-        int aInv = modInverse26(a);
-        StringBuilder result = new StringBuilder();
-
-        for (int i = 0; i < cipherText.length(); i++) {
-            char ch = cipherText.charAt(i);
-
-            if (ch >= 'A' && ch <= 'Z') {
-                int y = ch - 'A';
-                int x = mod26(aInv * (y - cleanB));
-                result.append((char) (x + 'A'));
-            } else if (ch >= 'a' && ch <= 'z') {
-                int y = ch - 'a';
-                int x = mod26(aInv * (y - cleanB));
-                result.append((char) (x + 'a'));
-            } else {
-                result.append(ch);
+        for (int i = 0; i < cipher.length(); i++) 
+        {
+            /*Applying decryption formula a^-1 ( x - b ) mod m 
+            {here x is cipher[i] and m is 26} and added 'A' 
+            to bring it in range of ASCII alphabet[ 65-90 | A-Z ] */ 
+            if (cipher.charAt(i) != ' ') 
+            {
+                msg = msg + (char) (((((a_inv * 
+                        (cipher.charAt(i) - 'A' - b)) % 26) + 26) % 26) + 'A');
+            } 
+            else //else simply append space character
+            {
+                msg += cipher.charAt(i);
             }
         }
 
-        return result.toString();
+        return msg;
     }
 
-    public static void main(String[] args) {
-        String message = "Affine Cipher! 123";
-        int a = 5; // coprime with 26 (a^-1 mod 26 = 21)
-        int b = 8;
+    // Driver code
+    public static void main(String[] args) 
+    {
+        String msg = "AFFINE CIPHER";
 
-        String encrypted = encrypt(message, a, b);
-        String decrypted = decrypt(encrypted, a, b);
+        // Calling encryption function
+        String cipherText = encryptMessage(msg.toCharArray());
+        System.out.println("Encrypted Message is : " + cipherText);
 
-        System.out.println("Original : " + message);
-        System.out.println("Encrypted: " + encrypted);
-        System.out.println("Decrypted: " + decrypted);
+        // Calling Decryption function
+        System.out.println("Decrypted Message is: " + decryptCipher(cipherText));
+
     }
 }

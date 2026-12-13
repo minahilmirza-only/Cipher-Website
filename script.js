@@ -21,8 +21,8 @@ const SETTINGS = {
   },
   otp: {
     name: "One-Time Pad (OTP)",
-    hint: "A random key as long as the message. Never reuse it. Use Generate OTP Key.",
-    placeholder: "Same length as the message",
+    hint: "Letters A-Z only, exactly as many as the letters in the message. Use Generate OTP Key for a random key, and never reuse it.",
+    placeholder: "e.g. MONEY (one key letter per message letter)",
   },
 };
 
@@ -410,45 +410,61 @@ window.CIPHERS = {
   },
 
   otp: {
-    encrypt(plaintext, key) {
-      const encoder = new TextEncoder();
-      const textBytes = encoder.encode(plaintext);
-      const keyBytes = encoder.encode(key);
-      if (textBytes.length !== keyBytes.length) {
-        throw new Error("Key must have the same byte length as plaintext.");
+    // Key sirf A-Z letters ho, aur message ke letters ke barabar lambi
+    _cleanKey(keyRaw) {
+      const key = keyRaw.trim().toUpperCase();
+      if (!/^[A-Z]+$/.test(key)) {
+        throw new Error("OTP key must contain only letters A-Z (no spaces or numbers).");
       }
-      const encrypted = new Uint8Array(textBytes.length);
-      for (let i = 0; i < textBytes.length; i++) {
-        encrypted[i] = textBytes[i] ^ keyBytes[i];
-      }
-      let binary = "";
-      for (let i = 0; i < encrypted.length; i++) {
-        binary += String.fromCharCode(encrypted[i]);
-      }
-      return {
-        output: btoa(binary),
-        trace: [`XORed ${textBytes.length} UTF-8 byte(s) and encoded as Base64`],
-      };
+      return key;
     },
-    decrypt(ciphertext, key) {
-      let binary;
-      try {
-        binary = atob(ciphertext.trim());
-      } catch {
-        throw new Error("Ciphertext is not valid Base64.");
+    // direction: +1 = encrypt (P + K), -1 = decrypt (C - K)
+    _apply(text, keyRaw, direction) {
+      const key = this._cleanKey(keyRaw);
+      const letterCount = (text.match(/[a-zA-Z]/g) || []).length;
+
+      if (letterCount === 0) {
+        throw new Error("Please enter some letters (A-Z) in the message.");
       }
-      const keyBytes = new TextEncoder().encode(key);
-      if (binary.length !== keyBytes.length) {
-        throw new Error("Key must have the same byte length as the ciphertext.");
+      if (key.length !== letterCount) {
+        throw new Error(
+          `Key must have exactly ${letterCount} letter(s), one for each letter of the message (your key has ${key.length}).`
+        );
       }
-      const decrypted = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        decrypted[i] = binary.charCodeAt(i) ^ keyBytes[i];
+
+      const sign = direction === 1 ? "+" : "-";
+      const steps = [];
+      let i = 0;
+
+      const output = text.replace(/[a-zA-Z]/g, (ch) => {
+        const base = ch >= "A" && ch <= "Z" ? 65 : 97;
+        const p = ch.charCodeAt(0) - base;
+        const k = key.charCodeAt(i) - 65;
+        const c = mod(p + direction * k, 26);
+        const out = String.fromCharCode(base + c);
+
+        if (steps.length < 10) {
+          steps.push(`  ${ch} (${p}) ${sign} ${key[i]} (${k}) = ${c} -> ${out}`);
+        }
+        i++;
+        return out;
+      });
+
+      const trace = [
+        `Key length = number of message letters = ${letterCount}. Each key letter is used exactly once.`,
+        direction === 1 ? "Encrypt: C = (P + K) mod 26" : "Decrypt: P = (C - K) mod 26",
+        ...steps,
+      ];
+      if (letterCount > steps.length) {
+        trace.push(`  ... and ${letterCount - steps.length} more letter(s)`);
       }
-      return {
-        output: new TextDecoder().decode(decrypted),
-        trace: [`Decoded Base64 and XORed ${decrypted.length} byte(s)`],
-      };
+      return { output, trace };
+    },
+    encrypt(text, keyRaw) {
+      return this._apply(text, keyRaw, 1);
+    },
+    decrypt(text, keyRaw) {
+      return this._apply(text, keyRaw, -1);
     },
   },
 };
@@ -591,9 +607,9 @@ async function copyOutput() {
 }
 
 function generateOtpKey() {
-  const length = new TextEncoder().encode($("inputText").value).length;
+  const length = ($("inputText").value.match(/[a-zA-Z]/g) || []).length;
   if (length === 0) {
-    showError("Type the message first, so the key can be as long as the message.");
+    showError("Type the message first (key has one letter for each letter of the message).");
     return;
   }
   clearError();
