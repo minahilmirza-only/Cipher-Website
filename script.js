@@ -14,10 +14,10 @@ const SETTINGS = {
     hint: "Optional keyword for 5×5 Polybius grid (J = I, period = 5). Leave empty for standard grid.",
     placeholder: "e.g. SECRET (or blank)",
   },
-  hill: {
+    hill: {
     name: "Hill Cipher (2×2)",
-    hint: "Four numbers for the 2×2 matrix, e.g. 3 3 2 5 (or letters). Must be invertible mod 26.",
-    placeholder: "e.g. 3 3 2 5",
+    hint: "Four numbers for the 2×2 matrix, e.g. 3 4 24 23 (or letters like DEYX). Must be invertible mod 26.",
+    placeholder: "e.g. 3 4 24 23",
   },
   otp: {
     name: "One-Time Pad (OTP)",
