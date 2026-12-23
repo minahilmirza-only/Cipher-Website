@@ -1,6 +1,6 @@
 import java.util.Scanner;
 
-public class InvolutoryHillCipher {
+public class HillCipher {
 
     static int[][] key = {
         {3, 4},
